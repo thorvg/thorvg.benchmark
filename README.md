@@ -11,6 +11,8 @@
 
 A benchmark comparing **Skia** and **ThorVG** rendering performance.
 
+[![Nine rendering stress tests showing overlapping rectangles, circles, strokes, images and gradients](https://raw.githubusercontent.com/thorvg/thorvg.site/main/readme/example_stress.png)](https://github.com/thorvg/thorvg.site/blob/main/readme/example_stress.png)
+
 ## How to read the benchmarks
 
 **Compare engines within the same row.** FPS is 1,000 divided by the average frame time in milliseconds. Timing includes scene updates, drawing and presentation. It excludes setup, event handling and warmup frames. A **ThorVG / Skia** ratio of **1.40×** means ThorVG rendered 40% more frames per second in that test. A ratio below 1 means Skia had higher FPS.
