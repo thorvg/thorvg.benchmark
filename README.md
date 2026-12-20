@@ -23,13 +23,15 @@ Each scene draws 5,000 objects per frame except Blend (4,250). Both engines use 
 | --- | --- | --- |
 | Rect | Filled rectangles with independently varied widths and heights. | A baseline for solid fills. Compare with Rotated Rect to see how well the engine handles edges that no longer align with the pixel grid. |
 | Circle | Filled circles with diameters from 10 to 200 px. | A baseline for curved edges. Use this as the reference for RadialGradient. |
-| [Stroke](#stroke-workload) | Open connectors and closed speech bubbles with 2–8 px strokes, round caps and round joins. | Exercises general path stroking, including curves, turns and endpoints. The paths are built before timing. |
+| [Stroke](src/common/designer_stroke_generator.hpp) | Open connectors and closed speech bubbles with 2–8 px strokes, round caps and round joins. | Exercises general path stroking, including curves, turns and endpoints. The paths are built before timing. |
 | StrokeRect | Filled rectangles with a 3 px white outline. | Compare with Rect in the same scene to see the cost of adding an outline. Rotated StrokeRect keeps both the fill and the outline. |
 | LinearGradient | Rectangles with a two-color gradient from the top left to the bottom right. | Compare with Rect to see how a gradient fill changes frame time on the same geometry. |
 | RadialGradient | Circles with a two-color gradient from the center to the edge. | Compare with Circle. Comparing directly with LinearGradient also changes the shape. |
 | Blend | 4,250 squares cycling through [17 blend modes](src/common/blend_workload.hpp), 250 per mode, with alpha from 64 to 255. | Measures the combined cost of switching modes and compositing overlapping squares. The score cannot identify the cost of any one mode. |
 | Image | One image (`test.png` by default) drawn 5,000 times at different sizes and positions. | Reusing one source gives the engine opportunities to batch draws. Compare with Rotated Image to see the effect of rotation. |
 | MultiImage | 5,000 instances drawn from [25 PNGs](#image-assets) in a seeded sequence, with per-instance alpha from 253 to 255. | Frequent source changes can limit batching. Rotated MultiImage keeps the same image sequence and adds rotation. |
+
+**How Stroke differs from StrokeRect.** Stroke cycles through three path types in nearly equal numbers. Open S-connectors use two cubic curves, rounded elbows use three straight segments and two cubic turns, and closed speech bubbles have four rounded corners and a triangular tail. The paths fit in boxes 48–200 px wide and high. This mix avoids Skia’s [shortcuts for simple shapes](https://skia.googlesource.com/skia/+/refs/heads/main/src/gpu/ganesh/SurfaceDrawContext.cpp). Check the JSON workload name before comparing runs. The current `designer-strokes-v1` results are not directly comparable with older rectangle-only Stroke results.
 
 **Why Image and MultiImage can differ so much.** With `--seed=12345`, the [MultiImage generator](src/common/multi_image_layout.hpp) changes image ID 4,808 times across 4,999 adjacent pairs. Both engines reuse that sequence every frame. An application that groups draws by image may see a different result. The ID changes describe the input sequence, not a measured count of GPU texture binds or draw calls.
 
@@ -133,33 +135,7 @@ cmake --build build -j
 ./build/multiimage_tvg_sdl
 ```
 
-### Stroke workload
-
-The `stroke` executables draw 5,000 paths in a repeating, nearly equal mix
-of everyday design shapes:
-
-| Shape | Geometry | Typical use |
-|-------|----------|-------------|
-| Smooth S-connector | Two cubic curves, open | Flow diagrams and curved connectors |
-| Rounded elbow connector | Three straight runs and two cubic turns, open | Routed diagram connections |
-| Speech-bubble outline | Four curved corners and a triangular tail, closed | Chat and annotation icons |
-
-Both engines use the same seeded geometry, colors, positions, and stroke widths.
-Layout boxes range from 48 to 200 px on each axis, with 2–8 px strokes and round
-caps and joins. Paths are built once before timing; the existing `default`
-translation/scale and `rotation` animation modes still apply.
-
-These are ordinary stroked paths rather than rectangles, ovals, rounded
-rectangles, or single lines. They avoid Skia's corresponding
-[primitive-shape shortcuts](https://skia.googlesource.com/skia/+/refs/heads/main/src/gpu/ganesh/SurfaceDrawContext.cpp),
-while allowing normal path rendering optimizations. `strokerect` remains
-available as the rectangle-specific workload.
-
-Use `--opacity=0..1` to set the same stroke opacity on every path (default: `1`).
-Both engines round this to an 8-bit color alpha: `0.5` becomes `128/255`.
-Changing opacity preserves geometry, colors, and animation for a given seed.
-Opacity `0` is useful for a visibility check; it does not measure visible stroke
-rendering work.
+Run the same stroke paths at full opacity on the CPU or half opacity with rotation on GL.
 
 ```bash
 ./build/stroke_skia_sdl --backend=cpu --opacity=1 --vsync=0
@@ -168,10 +144,6 @@ rendering work.
 ./build/stroke_skia_sdl --backend=gl --scene=rotation --opacity=0.5 --vsync=0
 ./build/stroke_tvg_sdl --backend=gl --scene=rotation --opacity=0.5 --vsync=0
 ```
-
-Stroke result metadata includes `"workload": "designer-strokes-v1"` and the
-requested `opacity`. This workload replaces the old rectangle-only stroke
-benchmark; its results are not directly comparable with those historical runs.
 
 ## Benchmark CLI Options
 
@@ -187,6 +159,8 @@ benchmark; its results are not directly comparable with those historical runs.
 | `--vsync=0\|1` | `0` | Enable VSync |
 | `--opacity=FLOAT` | `1` | Strokebench only: stroke opacity from 0 to 1 |
 | `--output=PATH` | auto | Output JSON file path |
+
+For `stroke`, `--opacity` applies to every path. Both engines round the value to 8-bit alpha, so `0.5` becomes `128/255`. With a fixed seed, changing opacity preserves the geometry, colors and animation. Use `0` only to check that the strokes disappear. The JSON metadata records the requested opacity.
 
 The frame timer includes update, drawing, and presentation. Setup and event
 processing are excluded, and warmup frames never enter the reported statistics.
