@@ -6,12 +6,10 @@
 # ThorVG Benchmark
 
 <p align="center">
-  <img width="550" height="auto" src="https://github.com/thorvg/thorvg.site/blob/main/readme/logo/animated_brand.svg">
+  <img width="800" height="auto" src="https://github.com/thorvg/thorvg.site/blob/main/readme/example_stress.png">
 </p>
 
 A benchmark comparing **Skia** and **ThorVG** rendering performance.
-
-[![Nine rendering stress tests showing overlapping rectangles, circles, strokes, images and gradients](https://raw.githubusercontent.com/thorvg/thorvg.site/main/readme/example_stress.png)](https://github.com/thorvg/thorvg.site/blob/main/readme/example_stress.png)
 
 ## How to read the benchmarks
 
