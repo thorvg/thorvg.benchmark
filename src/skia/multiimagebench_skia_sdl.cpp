@@ -16,6 +16,7 @@
 #include "core/SkMatrix.h"
 #include "core/SkPaint.h"
 #include "core/SkSamplingOptions.h"
+#include "gpu/ganesh/SkImageGanesh.h"
 
 #include <algorithm>
 #include <cmath>
@@ -58,7 +59,7 @@ public:
       : opts_(std::move(opts)) {}
 
   bool content(SkCanvas *canvas, uint32_t width, uint32_t height) override {
-    (void)canvas;
+    auto *context = GrAsDirectContext(canvas->recordingContext());
     positions_ = bench::generate_multi_image_layout(opts_.seed, width, height);
     image_indices_ = bench::generate_multi_image_indices(
         opts_.seed, static_cast<uint32_t>(positions_.size()));
@@ -70,6 +71,13 @@ public:
       if (!image) {
         std::cerr << "Failed to load image: " << path << "\n";
         return false;
+      }
+      if (context) {
+        image = SkImages::TextureFromImage(context, image);
+        if (!image) {
+          std::cerr << "Failed to upload image: " << path << "\n";
+          return false;
+        }
       }
       images_.push_back(std::move(image));
     }
@@ -106,11 +114,22 @@ public:
       const float fit_scale =
           std::min(position.w / image_width, position.h / image_height);
       const float scale = fit_scale * transform.scale;
+      const float center_x = position.x + position.w * 0.5f;
+      const float center_y = position.y + position.h * 0.5f;
+      paint.setAlpha(position.a);
+      if (image->isTextureBacked() && transform.rotation_deg == 0.0f) {
+        const float w = image_width * scale;
+        const float h = image_height * scale;
+        const auto dst = SkRect::MakeXYWH(transform.dx + center_x - w * 0.5f,
+                                          transform.dy + center_y - h * 0.5f,
+                                          w, h);
+        canvas->drawImageRect(image, dst, sampling, &paint);
+        continue;
+      }
+
       const float radians = transform.rotation_deg * 0.01745329251994329577f;
       const float cosine = std::cos(radians) * scale;
       const float sine = std::sin(radians) * scale;
-      const float center_x = position.x + position.w * 0.5f;
-      const float center_y = position.y + position.h * 0.5f;
       const float tx = transform.dx + center_x -
                        (cosine * image_width - sine * image_height) * 0.5f;
       const float ty = transform.dy + center_y -
@@ -120,7 +139,6 @@ public:
       matrix.setAll(cosine, -sine, tx, sine, cosine, ty, 0, 0, 1);
       canvas->save();
       canvas->concat(matrix);
-      paint.setAlpha(position.a);
       canvas->drawImage(image, 0, 0, sampling, &paint);
       canvas->restore();
     }

@@ -17,6 +17,7 @@
 #include "core/SkMatrix.h"
 #include "core/SkPaint.h"
 #include "core/SkSamplingOptions.h"
+#include "gpu/ganesh/SkImageGanesh.h"
 
 #include <cmath>
 #include <cstdint>
@@ -77,6 +78,7 @@ void draw_images_skia(
   paint.setAntiAlias(true);
   const SkSamplingOptions sampling(SkFilterMode::kLinear);
 
+  const bool use_rect = image->isTextureBacked();
   const bool apply_transforms =
       transforms && transforms->size() >= positions.size();
 
@@ -93,6 +95,10 @@ void draw_images_skia(
     const float scale = std::min(scale_x, scale_y);
 
     if (!apply_transforms) {
+      if (use_rect) {
+        canvas->drawImageRect(image, SkRect::MakeXYWH(pos.x, pos.y, scale * img_w, scale * img_h), sampling, &paint);
+        continue;
+      }
       canvas->save();
       canvas->translate(pos.x, pos.y);
       canvas->scale(scale, scale);
@@ -126,6 +132,12 @@ void draw_images_skia(
     const float tx = t.dx + cx - (a * img_w * 0.5f + b * img_h * 0.5f);
     const float ty = t.dy + cy - (c * img_w * 0.5f + d * img_h * 0.5f);
 
+    if (use_rect && t.rotation_deg == 0.0f) {
+      const auto dst = SkRect::MakeXYWH(tx, ty, a * img_w, d * img_h);
+      canvas->drawImageRect(image, dst, sampling, &paint);
+      continue;
+    }
+
     SkMatrix m;
     m.setAll(a, b, tx, c, d, ty, 0, 0, 1);
 
@@ -144,7 +156,6 @@ public:
         image_ext_(std::move(image_ext)) {}
 
   bool content(SkCanvas *canvas, uint32_t w, uint32_t h) override {
-    (void)canvas;
     rect_config_.canvas_width = w;
     rect_config_.canvas_height = h;
 
@@ -154,6 +165,15 @@ public:
     if (!image_) {
       std::cerr << "Failed to load image: " << image_path_ << "\n";
       return false;
+    }
+
+    // Upload once before warmup. Raster canvases keep the decoded image path.
+    if (auto *context = GrAsDirectContext(canvas->recordingContext())) {
+      image_ = SkImages::TextureFromImage(context, image_);
+      if (!image_) {
+        std::cerr << "Failed to upload image: " << image_path_ << "\n";
+        return false;
+      }
     }
 
     // Generate positions (reusing rect generator for positions/sizes)
