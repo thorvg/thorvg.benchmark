@@ -11,6 +11,26 @@
 
 A benchmark comparing **Skia** and **ThorVG** rendering performance.
 
+## How to read the benchmarks
+
+**Compare engines within the same row.** FPS is 1,000 divided by the average frame time in milliseconds. Timing includes scene updates, drawing and presentation. It excludes setup, event handling and warmup frames. A **ThorVG / Skia** ratio of **1.40×** means ThorVG rendered 40% more frames per second in that test. A ratio below 1 means Skia had higher FPS.
+
+Each scene draws 5,000 objects per frame except Blend (4,250). Both engines use the same seeded inputs. In the `default` scene, objects move by up to 50 px per axis and scale by 0.9–1.1× each frame. **Rotated** rows use `--scene=rotation` to add up to ±90° of rotation per object. Circle and RadialGradient disable rotation because their appearance is rotationally symmetric.
+
+| Test case | What it draws | How to interpret the result |
+| --- | --- | --- |
+| Rect | Filled rectangles with independently varied widths and heights. | A baseline for solid fills. Compare with Rotated Rect to see how well the engine handles edges that no longer align with the pixel grid. |
+| Circle | Filled circles with diameters from 10 to 200 px. | A baseline for curved edges. Use this as the reference for RadialGradient. |
+| [Stroke](#stroke-workload) | Open connectors and closed speech bubbles with 2–8 px strokes, round caps and round joins. | Exercises general path stroking, including curves, turns and endpoints. The paths are built before timing. |
+| StrokeRect | Filled rectangles with a 3 px white outline. | Compare with Rect in the same scene to see the cost of adding an outline. Rotated StrokeRect keeps both the fill and the outline. |
+| LinearGradient | Rectangles with a two-color gradient from the top left to the bottom right. | Compare with Rect to see how a gradient fill changes frame time on the same geometry. |
+| RadialGradient | Circles with a two-color gradient from the center to the edge. | Compare with Circle. Comparing directly with LinearGradient also changes the shape. |
+| Blend | 4,250 squares cycling through [17 blend modes](src/common/blend_workload.hpp), 250 per mode, with alpha from 64 to 255. | Measures the combined cost of switching modes and compositing overlapping squares. The score cannot identify the cost of any one mode. |
+| Image | One image (`test.png` by default) drawn 5,000 times at different sizes and positions. | Reusing one source gives the engine opportunities to batch draws. Compare with Rotated Image to see the effect of rotation. |
+| MultiImage | 5,000 instances drawn from [25 PNGs](#image-assets) in a seeded sequence, with per-instance alpha from 253 to 255. | Frequent source changes can limit batching. Rotated MultiImage keeps the same image sequence and adds rotation. |
+
+**Why Image and MultiImage can differ so much.** With `--seed=12345`, the [MultiImage generator](src/common/multi_image_layout.hpp) changes image ID 4,808 times across 4,999 adjacent pairs. Both engines reuse that sequence every frame. An application that groups draws by image may see a different result. The ID changes describe the input sequence, not a measured count of GPU texture binds or draw calls.
+
 ## Tests
 
 The shared benchmark logic and Python tools can be tested without installing
@@ -110,13 +130,6 @@ cmake --build build -j
 ./build/multiimage_skia_sdl
 ./build/multiimage_tvg_sdl
 ```
-
-The `multiimage` executables draw 5,000 image instances at generated
-positions and sizes, selecting each instance from a fixed set of 25 byte-distinct
-PNG assets in the Kenney Animal Pack. The image sequence is generated once from
-`--seed` and is identical across Skia and ThorVG; the assets are reused while
-rendering.
-The multi-image scene uses alpha values from 253 through 255.
 
 ### Stroke workload
 
