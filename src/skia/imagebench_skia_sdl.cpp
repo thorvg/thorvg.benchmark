@@ -96,9 +96,7 @@ void draw_images_skia(
 
     if (!apply_transforms) {
       if (use_rect) {
-        canvas->drawImageRect(image, SkRect::MakeXYWH(pos.x, pos.y, scale * img_w,
-                                                     scale * img_h),
-                              sampling, &paint);
+        canvas->drawImageRect(image, SkRect::MakeXYWH(pos.x, pos.y, scale * img_w, scale * img_h), sampling, &paint);
         continue;
       }
       canvas->save();
