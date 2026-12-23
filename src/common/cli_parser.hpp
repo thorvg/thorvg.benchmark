@@ -33,7 +33,7 @@ struct CliOptions {
   uint32_t width = 2560;             // Window/render width
   uint32_t height = 1440;            // Window/render height
   bool vsync = false;
-  float opacity = 1.0f;              // Strokebench only: [0, 1]
+  float opacity = 1.0f;              // Stroke and StrokeDash: [0, 1]
   std::string output_path;           // Empty means auto-generate
 
   // Validation
@@ -111,7 +111,7 @@ inline void print_usage(const char *program_name) {
             << "  --width=INT               Window/render width (default: 2560)\n"
             << "  --height=INT              Window/render height (default: 1440)\n"
             << "  --vsync=0|1               VSync (default: 0)\n"
-            << "  --opacity=FLOAT            Strokebench only: stroke opacity [0, 1] "
+            << "  --opacity=FLOAT            Stroke and StrokeDash: stroke opacity [0, 1] "
                "(default: 1)\n"
             << "  --output=PATH             Output JSON path (default: "
                "auto-generated)\n"

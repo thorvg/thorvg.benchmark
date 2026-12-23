@@ -9,6 +9,7 @@
 #include "benchmark_runner.hpp"
 #include "cli_parser.hpp"
 #include "designer_stroke_generator.hpp"
+#include "stroke_workload.hpp"
 #include "transform.hpp"
 #include "skia_sdl_example.hpp"
 
@@ -17,6 +18,7 @@
 #include "core/SkPath.h"
 #include "core/SkPathBuilder.h"
 #include "core/SkRRect.h"
+#include "effects/SkDashPathEffect.h"
 
 #include <cmath>
 #include <cstdint>
@@ -70,12 +72,14 @@ SkPath make_path(const bench::DesignerStrokeData &shape) {
 void draw_designer_strokes_skia(
     SkCanvas *canvas, const std::vector<bench::DesignerStrokeData> &shapes,
     const std::vector<SkPath> &paths, uint8_t alpha,
+    const sk_sp<SkPathEffect> &dash,
     const std::vector<bench::TransformData> &transforms) {
   SkPaint paint;
   paint.setAntiAlias(true);
   paint.setStyle(SkPaint::kStroke_Style);
   paint.setStrokeCap(SkPaint::kRound_Cap);
   paint.setStrokeJoin(SkPaint::kRound_Join);
+  if constexpr (bench::kDashedStroke) paint.setPathEffect(dash);
 
   for (size_t i = 0; i < shapes.size(); ++i) {
     const auto &shape = shapes[i];
@@ -122,6 +126,13 @@ public:
 
   bool content(SkCanvas *canvas, uint32_t w, uint32_t h) override {
     (void)canvas;
+    if constexpr (bench::kDashedStroke) {
+      dash_ = SkDashPathEffect::Make(bench::kDashIntervals, bench::kDashPhase);
+      if (!dash_) {
+        std::cerr << "Failed to create Skia stroke dash effect\n";
+        return false;
+      }
+    }
     shape_config_.canvas_width = w;
     shape_config_.canvas_height = h;
     static_shapes_ = bench::generate_designer_strokes(seed_, shape_config_);
@@ -151,7 +162,7 @@ public:
     }
     canvas->clear(SK_ColorTRANSPARENT);
     draw_designer_strokes_skia(canvas, static_shapes_, paths_, alpha_,
-                               transforms_);
+                               dash_, transforms_);
     return true;
   }
 
@@ -161,6 +172,7 @@ private:
   uint8_t alpha_ = 255;
   bench::DesignerStrokeGenConfig shape_config_{};
   std::vector<bench::DesignerStrokeData> static_shapes_;
+  sk_sp<SkPathEffect> dash_;
   std::vector<SkPath> paths_;
   std::vector<bench::TransformData> transforms_;
 };
@@ -171,11 +183,11 @@ make_window_with_example(const bench::CliOptions &opts) {
   switch (opts.backend) {
   case bench::Backend::CPU:
     return std::make_unique<bench::skiaexam::SwWindow>(
-        example.release(), opts.width, opts.height, "Strokebench");
+        example.release(), opts.width, opts.height, bench::kStrokeTitle);
   case bench::Backend::GL:
     return std::make_unique<bench::skiaexam::GlWindow>(
         example.release(), opts.width, opts.height, opts.vsync,
-        "Strokebench");
+        bench::kStrokeTitle);
   case bench::Backend::WebGPU:
     std::cerr << "Error: Skia WebGPU backend not implemented\n";
     return nullptr;
@@ -188,7 +200,7 @@ int run_benchmark(const bench::CliOptions &opts) {
   if (!window || !window->initialized || !window->window || !window->example) {
     return 1;
   }
-  return bench::run_benchmark(opts, *window, "designer-strokes-v1");
+  return bench::run_benchmark(opts, *window, bench::kStrokeWorkload);
 }
 
 } // namespace
@@ -201,8 +213,8 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  std::cout << "Strokebench Skia SDL\n";
-  std::cout << "Workload: designer-strokes-v1\n";
+  std::cout << bench::kStrokeTitle << " Skia SDL\n";
+  std::cout << "Workload: " << bench::kStrokeWorkload << "\n";
   std::cout << "Backend: " << bench::backend_name(opts.backend) << "\n";
   std::cout << "Scene:   " << bench::scene_mode_name(opts.scene_mode) << "\n";
   std::cout << "Seed:    " << opts.seed << "\n";

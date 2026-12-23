@@ -13,6 +13,7 @@
 #include "rect_generator.hpp"
 #include "rng.hpp"
 #include "stats.hpp"
+#include "stroke_workload.hpp"
 #include "transform.hpp"
 namespace
 {
@@ -293,6 +294,16 @@ void test_multi_image_layout()
     }
 }
 
+void test_stroke_dash_pattern()
+{
+    // Keep designer-stroke-dash-v1 comparable across runs and engines.
+    CHECK(std::size(bench::kDashIntervals) == 2);
+    CHECK(bench::kDashIntervals[0] == 12.0f);
+    CHECK(bench::kDashIntervals[1] == 10.0f);
+    CHECK(bench::kDashPhase == 0.0f);
+    CHECK(bench::kDashIntervals[1] > bench::DesignerStrokeGenConfig{}.max_stroke_width);
+}
+
 void test_designer_strokes()
 {
     using bench::DesignerStrokeKind;
@@ -467,5 +478,6 @@ int main()
     test_transforms();
     test_multi_image_layout();
     test_designer_strokes();
+    test_stroke_dash_pattern();
     return test_result();
 }

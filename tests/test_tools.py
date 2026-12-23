@@ -197,6 +197,19 @@ class RunAllTests(unittest.TestCase):
         self.assertNotIn("--output=bad", stdout)
         self.assertIn("--seed=1", stderr)
 
+    def test_strokedash_in_default_suite_and_explicit_selection(self):
+        args = ["--dry-run", "--runs=1", "--backends=gl", "--seed=42"]
+        for selection in ([], ["--benchmarks=all"], ["--benchmarks=strokedash"]):
+            with self.subTest(selection=selection):
+                code, stdout, _ = invoke(run_all, args + selection)
+                self.assertEqual(code, 0)
+                for engine in ("skia", "tvg"):
+                    lines = [line for line in stdout.splitlines()
+                             if f"strokedash_{engine}_sdl" in line]
+                    self.assertEqual(len(lines), 2)
+                    for scene in ("default", "rotation"):
+                        self.assertTrue(any(f"--scene={scene}" in line for line in lines))
+
     def test_invalid_selection_missing_binaries_and_build_failure(self):
         for extra in (["--runs", "0"], ["--build-jobs", "0"], ["--seed-base", "4"],
                       ["--engines", "other"], ["--backends", "other"], ["--scenes", "other"]):

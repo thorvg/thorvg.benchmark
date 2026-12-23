@@ -9,12 +9,14 @@
 #include "benchmark_runner.hpp"
 #include "cli_parser.hpp"
 #include "designer_stroke_generator.hpp"
+#include "stroke_workload.hpp"
 #include "transform.hpp"
 #include "tvg_sdl_example.hpp"
 
 #include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <iterator>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -72,8 +74,19 @@ public:
       path->strokeWidth(shape_data.stroke_width);
       path->strokeCap(tvg::StrokeCap::Round);
       path->strokeJoin(tvg::StrokeJoin::Round);
+      if constexpr (bench::kDashedStroke) {
+        if (path->strokeDash(bench::kDashIntervals, std::size(bench::kDashIntervals),
+                             bench::kDashPhase) != tvg::Result::Success) {
+          std::cerr << "Failed to set ThorVG stroke dash pattern\n";
+          delete path;
+          return false;
+        }
+      }
+      if (canvas->add(path) != tvg::Result::Success) {
+        delete path;
+        return false;
+      }
       static_paths_.push_back(path);
-      canvas->add(path);
     }
     return true;
   }
@@ -129,15 +142,15 @@ make_window_with_example(const bench::CliOptions &opts) {
   case bench::Backend::CPU:
     return std::make_unique<bench::tvgexam::SwWindow>(
         example.release(), opts.width, opts.height, opts.threads, opts.vsync,
-        "Strokebench");
+        bench::kStrokeTitle);
   case bench::Backend::GL:
       return std::make_unique<bench::tvgexam::GlWindow>(
           example.release(), opts.width, opts.height, opts.threads, opts.vsync,
-          "Strokebench");
+          bench::kStrokeTitle);
   case bench::Backend::WebGPU:
     return std::make_unique<bench::tvgexam::WgWindow>(
         example.release(), opts.width, opts.height, opts.threads,
-        "Strokebench");
+        bench::kStrokeTitle);
   }
   return nullptr;
 }
@@ -148,7 +161,7 @@ int run_benchmark(const bench::CliOptions &opts) {
     return 1;
   }
   window->clearBuffer = true;
-  return bench::run_benchmark(opts, *window, "designer-strokes-v1");
+  return bench::run_benchmark(opts, *window, bench::kStrokeWorkload);
 }
 
 } // namespace
@@ -161,8 +174,8 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  std::cout << "Strokebench ThorVG SDL\n";
-  std::cout << "Workload: designer-strokes-v1\n";
+  std::cout << bench::kStrokeTitle << " ThorVG SDL\n";
+  std::cout << "Workload: " << bench::kStrokeWorkload << "\n";
   std::cout << "Backend: " << bench::backend_name(opts.backend) << "\n";
   std::cout << "Scene:   " << bench::scene_mode_name(opts.scene_mode) << "\n";
   std::cout << "Seed:    " << opts.seed << "\n";
