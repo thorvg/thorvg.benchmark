@@ -9,7 +9,7 @@
   <img width="800" height="auto" src="https://github.com/thorvg/thorvg.site/blob/main/readme/example_stress.png">
 </p>
 
-A benchmark comparing **Skia** and **ThorVG** rendering performance.
+This benchmark compares how fast **Skia** and **ThorVG** render the same animated scenes using idiomatic calls to each engine’s public API.
 
 ## How to read the benchmarks
 
