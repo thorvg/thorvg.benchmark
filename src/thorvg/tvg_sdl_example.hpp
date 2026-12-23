@@ -59,6 +59,7 @@ inline bool verify(tvg::Result result, const std::string &fail_msg = {}) {
 struct Example {
   uint32_t elapsed = 0;
 
+  virtual std::size_t object_count() const = 0;
   virtual bool content(tvg::Canvas *canvas, uint32_t w, uint32_t h) = 0;
   virtual bool update(tvg::Canvas *canvas, uint32_t elapsed) {
     (void)canvas;
@@ -158,6 +159,7 @@ struct Window : bench::BenchmarkWindow {
     return example->update(canvas, example->elapsed);
   }
 
+  std::size_t object_count() const override { return example->object_count(); }
   uint32_t surface_width() const override { return width; }
   uint32_t surface_height() const override { return height; }
 

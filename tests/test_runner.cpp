@@ -123,6 +123,7 @@ struct RecordingWindow : bench::BenchmarkWindow
         FakeClock::advance(cost().present);
     }
 
+    std::size_t object_count() const override { return ready_calls ? 137 : 0; }
     uint32_t surface_width() const override { return 320; }
     uint32_t surface_height() const override { return 180; }
     const char* engine_id() const override { return "fixture-engine"; }
@@ -272,7 +273,7 @@ void test_complete_timing_and_metadata(const std::filesystem::path& directory)
     CHECK_NEAR(number(json, "stddev_ms"), std::sqrt(20.0), 0.000001);
     CHECK_NEAR(number(json, "fps"), 100.0, 0.000001);
     CHECK(number(json, "seed") == 9876543210123.0);
-    CHECK(number(json, "rect_count") == 5000.0);
+    CHECK(number(json, "rect_count") == 137.0);
     CHECK(number(json, "warmup_frames") == 2.0);
     CHECK(number(json, "measured_frames") == 4.0);
     CHECK_NEAR(number(json, "opacity"), 0.375, 0.000001);

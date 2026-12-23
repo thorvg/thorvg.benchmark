@@ -45,6 +45,8 @@ public:
   explicit MultiImagebenchExample(bench::CliOptions opts)
       : opts_(std::move(opts)) {}
 
+  std::size_t object_count() const override { return pictures_.size(); }
+
   bool content(tvg::Canvas *canvas, uint32_t width, uint32_t height) override {
     positions_ = bench::generate_multi_image_layout(opts_.seed, width, height);
     image_indices_ = bench::generate_multi_image_indices(

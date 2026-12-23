@@ -32,8 +32,8 @@ def _method(root: Path, relative: str, owner: str, name: str) -> str:
         raise ValueError(f"Expected one {owner} in {relative}")
     opening = classes[0].end() - 1
     closing = _closing_brace(masked, opening)
-    pattern = re.compile(r"^[ \t]*(?:bool|void|SkCanvas\s*\*)\s*" + re.escape(name) +
-                         r"\s*\([^;{}]*\)\s*(?:override\s*)?\{", re.M)
+    pattern = re.compile(r"^[ \t]*(?:bool|void|std::size_t|SkCanvas\s*\*)\s*" + re.escape(name) +
+                         r"\s*\([^;{}]*\)\s*(?:const\s*)?(?:override\s*)?\{", re.M)
     methods = list(pattern.finditer(masked, opening + 1, closing))
     if len(methods) != 1:
         raise ValueError(f"Expected one {owner}::{name} in {relative}")
@@ -75,6 +75,8 @@ struct AdapterWindow : bench::BenchmarkWindow {
   void refresh() override {}
 };
 template <typename Canvas> struct ExampleSpy {
+  std::size_t count = 0;
+  std::size_t object_count() const { return count; }
   uint32_t elapsed = 0;
   bool content_result = true, update_result = true, draw_result = true;
   Canvas *last_canvas = nullptr;
@@ -140,7 +142,7 @@ struct Window : adapter_test::AdapterWindow {
   Example *example = nullptr;
   virtual SkCanvas *sk_canvas() = 0;
 ''']
-    parts.extend(_method(root, skia, "Window", method) for method in ("ready", "update", "draw"))
+    parts.extend(_method(root, skia, "Window", method) for method in ("ready", "update", "draw", "object_count"))
     parts.append(r'''};
 struct SwWindow : Window {
   std::shared_ptr<SkSurface> sk_surface;
@@ -163,7 +165,7 @@ struct Window : adapter_test::AdapterWindow {
   Example *example = nullptr;
   bool clearBuffer = true;
 ''')
-    parts.extend(_method(root, thorvg, "Window", method) for method in ("ready", "update", "draw"))
+    parts.extend(_method(root, thorvg, "Window", method) for method in ("ready", "update", "draw", "object_count"))
     parts.append(r'''};
 struct SwWindow : Window {
 ''')

@@ -9,6 +9,7 @@
 #include "benchmark_runner.hpp"
 #include "cli_parser.hpp"
 #include "designer_stroke_generator.hpp"
+#include "transform.hpp"
 #include "tvg_sdl_example.hpp"
 
 #include <cmath>
@@ -53,6 +54,8 @@ public:
   explicit StrokebenchExample(bench::CliOptions opts) : opts_(std::move(opts)) {
     alpha_ = static_cast<uint8_t>(std::lround(opts_.opacity * 255.0f));
   }
+
+  std::size_t object_count() const override { return static_paths_.size(); }
 
   bool content(tvg::Canvas *canvas, uint32_t w, uint32_t h) override {
     shape_config_.canvas_width = w;

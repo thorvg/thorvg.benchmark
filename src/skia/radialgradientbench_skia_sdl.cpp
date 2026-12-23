@@ -95,6 +95,8 @@ public:
   RadialGradientbenchExample(uint64_t seed, bench::SceneMode scene_mode)
       : seed_(seed), scene_mode_(scene_mode) {}
 
+  std::size_t object_count() const override { return static_circles_.size(); }
+
   bool content(SkCanvas *canvas, uint32_t w, uint32_t h) override {
     (void)canvas;
     circle_config_.canvas_width = w;
