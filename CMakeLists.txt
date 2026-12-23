@@ -167,7 +167,6 @@ if(APPLE)
         "-framework CoreGraphics"
         "-framework CoreText"
         "-framework CoreServices"
-        "-framework OpenGL"
         "-framework Metal"
         "-framework IOKit"
         "-framework AppKit"
@@ -193,7 +192,14 @@ endif()
 # Helper Functions
 # =============================================================================
 
-find_package(OpenGL REQUIRED)
+# SDL creates native macOS contexts. Mixing Homebrew Mesa with Apple's
+# framework makes direct GL calls operate on a different context.
+if(APPLE)
+    set(BENCH_OPENGL "-framework OpenGL")
+else()
+    find_package(OpenGL REQUIRED)
+    set(BENCH_OPENGL OpenGL::GL)
+endif()
 
 function(add_skia_benchmark NAME SOURCE)
 
@@ -205,7 +211,7 @@ function(add_skia_benchmark NAME SOURCE)
             ${SKIA_LIBS}
             ${SDL3_LIBS}
             ${SKIA_FRAMEWORKS}
-            OpenGL::GL
+            ${BENCH_OPENGL}
     )
 
 endfunction()

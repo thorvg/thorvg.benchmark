@@ -533,7 +533,12 @@ struct GlWindow final : Window {
     fb_info.fFormat = pick_fbo_format(fbo);
 
     GLint stencil_bits = 0;
-    glGetIntegerv(GL_STENCIL_BITS, &stencil_bits);
+    // GL_STENCIL_BITS is invalid in a core profile. Query the attachment
+    // of the actual draw target before wrapping it for Ganesh.
+    if (auto query = get_framebuffer_attachment_param_iv()) {
+      query(GL_DRAW_FRAMEBUFFER, fbo ? GL_STENCIL_ATTACHMENT : GL_STENCIL,
+            GL_FRAMEBUFFER_ATTACHMENT_STENCIL_SIZE, &stencil_bits);
+    }
 
     GLint samples = 0;
 #ifdef GL_SAMPLES
