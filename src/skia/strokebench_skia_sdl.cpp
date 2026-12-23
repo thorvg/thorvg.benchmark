@@ -146,7 +146,7 @@ public:
     if (!canvas) {
       return false;
     }
-    canvas->clear(SK_ColorBLACK);
+    canvas->clear(SK_ColorTRANSPARENT);
     draw_designer_strokes_skia(canvas, static_shapes_, paths_, alpha_,
                                transforms_);
     return true;

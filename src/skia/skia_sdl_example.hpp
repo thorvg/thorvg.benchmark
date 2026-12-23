@@ -483,6 +483,7 @@ struct GlWindow final : Window {
                         SDL_GL_CONTEXT_PROFILE_CORE);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS,
                         SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
+    SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 8);
     SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
@@ -503,7 +504,9 @@ struct GlWindow final : Window {
       return;
     }
 
-    SDL_GL_SetSwapInterval(vsync ? 1 : 0);
+    if (!SDL_GL_SetSwapInterval(vsync ? 1 : 0)) {
+      std::cerr << "Warning: Unable to set VSync: " << SDL_GetError() << "\n";
+    }
 
     auto dims = bench::adjust_window_for_hidpi(window, target_width,
                                                    target_height, true);

@@ -128,7 +128,7 @@ public:
       return false;
     }
 
-    canvas->clear(SK_ColorBLACK);
+    canvas->clear(SK_ColorTRANSPARENT);
 
     const std::vector<bench::TransformData> *transforms_ptr = nullptr;
 

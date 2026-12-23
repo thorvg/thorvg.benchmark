@@ -100,7 +100,7 @@ public:
     if (!canvas)
       return false;
 
-    canvas->clear(SK_ColorBLACK);
+    canvas->clear(SK_ColorTRANSPARENT);
     SkPaint paint;
     paint.setAntiAlias(true);
     const SkSamplingOptions sampling(SkFilterMode::kLinear);
