@@ -1,6 +1,7 @@
 #pragma once
 
 #include "stats.hpp"
+#include <cstddef>
 #include <ctime>
 #include <fstream>
 #include <iomanip>
@@ -14,7 +15,7 @@ struct BenchmarkMetadata {
   std::string engine;  // "skia" or "thorvg"
   std::string backend; // "cpu", "gl", "webgpu"
   uint64_t seed = 12345;
-  uint32_t rect_count = 5000;
+  std::size_t rect_count = 0; // Legacy JSON key for the scene object count.
   uint32_t width = 2560;
   uint32_t height = 1440;
   bool vsync = false;

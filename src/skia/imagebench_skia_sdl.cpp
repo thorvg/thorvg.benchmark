@@ -155,6 +155,8 @@ public:
       : seed_(seed), scene_mode_(scene_mode),
         image_ext_(std::move(image_ext)) {}
 
+  std::size_t object_count() const override { return static_positions_.size(); }
+
   bool content(SkCanvas *canvas, uint32_t w, uint32_t h) override {
     rect_config_.canvas_width = w;
     rect_config_.canvas_height = h;

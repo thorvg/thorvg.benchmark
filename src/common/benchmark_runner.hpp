@@ -3,7 +3,6 @@
 #include "benchmark_window.hpp"
 #include "cli_parser.hpp"
 #include "json_writer.hpp"
-#include "rect_generator.hpp"
 #include "stats.hpp"
 
 #include <chrono>
@@ -93,7 +92,7 @@ inline int run_benchmark(const bench::CliOptions& opts,
     meta.engine = window.engine_id();
     meta.backend = window.backend_id();
     meta.seed = opts.seed;
-    meta.rect_count = bench::RectGenConfig{}.rect_count;
+    meta.rect_count = window.object_count();
     meta.width = window.surface_width();
     meta.height = window.surface_height();
     meta.vsync = opts.vsync;

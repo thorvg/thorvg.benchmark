@@ -9,6 +9,7 @@
 #include "benchmark_runner.hpp"
 #include "cli_parser.hpp"
 #include "designer_stroke_generator.hpp"
+#include "transform.hpp"
 #include "skia_sdl_example.hpp"
 
 #include "core/SkMatrix.h"
@@ -116,6 +117,8 @@ public:
   explicit StrokebenchExample(const bench::CliOptions &opts)
       : seed_(opts.seed), scene_mode_(opts.scene_mode),
         alpha_(static_cast<uint8_t>(std::lround(opts.opacity * 255.0f))) {}
+
+  std::size_t object_count() const override { return paths_.size(); }
 
   bool content(SkCanvas *canvas, uint32_t w, uint32_t h) override {
     (void)canvas;

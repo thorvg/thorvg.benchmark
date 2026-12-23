@@ -51,6 +51,8 @@ public:
   explicit ImagebenchExample(bench::CliOptions opts)
       : opts_(std::move(opts)) {}
 
+  std::size_t object_count() const override { return static_pictures_.size(); }
+
   bool content(tvg::Canvas *canvas, uint32_t w, uint32_t h) override {
     rect_config_.canvas_width = w;
     rect_config_.canvas_height = h;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 namespace bench {
@@ -23,6 +24,9 @@ struct BenchmarkWindow {
 
   // Process SDL events and set `running=false` to request exit.
   virtual bool pump_events(bool& running) = 0;
+
+  // Number of scene instances prepared by ready(), independent of draw calls.
+  virtual std::size_t object_count() const = 0;
 
   // Pixel workload size (drawable/surface) used for metadata.
   virtual uint32_t surface_width() const = 0;

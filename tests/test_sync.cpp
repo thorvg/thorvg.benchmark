@@ -200,7 +200,9 @@ void test_gl_policy_parity()
     std::vector<std::string> frame = {"update", "draw", "submit", "present"};
 
     reset_calls();
+    skia.example.count = 31;
     CHECK(skia.window.ready());
+    CHECK(skia.window.object_count() == 31);
     CHECK(normalized_calls() == initial);
     CHECK(skia.example.last_canvas == skia.window.surface->getCanvas());
     CHECK(skia.example.last_width == 320 && skia.example.last_height == 180);
@@ -208,7 +210,9 @@ void test_gl_policy_parity()
     const auto skia_initial = normalized_calls();
 
     reset_calls();
+    thorvg.example.count = 47;
     CHECK(thorvg.window.ready());
+    CHECK(thorvg.window.object_count() == 47);
     CHECK(normalized_calls() == initial);
     CHECK(normalized_calls() == skia_initial);
     CHECK(thorvg.example.last_canvas == &thorvg.canvas);
