@@ -22,6 +22,7 @@ Each scene draws 5,000 objects per frame except Blend (4,250). Both engines use 
 | Rect | Filled rectangles with independently varied widths and heights. | A baseline for solid fills. Compare with Rotated Rect to see how well the engine handles edges that no longer align with the pixel grid. |
 | Circle | Filled circles with diameters from 10 to 200 px. | A baseline for curved edges. Use this as the reference for RadialGradient. |
 | Stroke | Open connectors and closed speech bubbles with 2–8 px strokes, round caps and round joins. | Exercises general path stroking, including curves, turns and endpoints. The paths are built before timing. |
+| StrokeDash | The same paths as Stroke with a repeating 12-unit dash and 10-unit gap. | Compare with Stroke at the same seed, scene and opacity to measure the cost of dashing. |
 | StrokeRect | Filled rectangles with a 3 px white outline. | Compare with Rect in the same scene to see the cost of adding an outline. Rotated StrokeRect keeps both the fill and the outline. |
 | LinearGradient | Rectangles with a two-color gradient from the top left to the bottom right. | Compare with Rect to see how a gradient fill changes frame time on the same geometry. |
 | RadialGradient | Circles with a two-color gradient from the center to the edge. | Compare with Circle. Comparing directly with LinearGradient also changes the shape. |
@@ -30,6 +31,8 @@ Each scene draws 5,000 objects per frame except Blend (4,250). Both engines use 
 | MultiImage | 5,000 instances drawn from [25 PNGs](#image-assets) in a seeded sequence, with per-instance alpha from 253 to 255. | Frequent source changes can limit batching. Rotated MultiImage keeps the same image sequence and adds rotation. |
 
 **How Stroke differs from StrokeRect.** Stroke cycles through three path types in nearly equal numbers. Open S-connectors use two cubic curves, rounded elbows use three straight segments and two cubic turns, and closed speech bubbles have four rounded corners and a triangular tail. The paths fit in boxes 48–200 px wide and high. This mix avoids Skia’s [shortcuts for simple shapes](https://skia.googlesource.com/skia/+/refs/heads/main/src/gpu/ganesh/SurfaceDrawContext.cpp). Check the JSON workload name before comparing runs. The current `designer-strokes-v1` results are not directly comparable with older rectangle-only Stroke results.
+
+**StrokeDash** uses `strokeDash()` in ThorVG and `SkDashPathEffect::Make()` in Skia. Both configure the pattern before timing, start at offset zero and scale the pattern with each path. The 10-unit gap leaves space between round caps even at the maximum stroke width of 8. The JSON workload is `designer-stroke-dash-v1`.
 
 **Why Image and MultiImage can differ so much.** With `--seed=12345`, the [MultiImage generator](src/common/multi_image_layout.hpp) changes image ID 4,808 times across 4,999 adjacent pairs. Both engines reuse that sequence every frame. An application that groups draws by image may see a different result. The ID changes describe the input sequence, not a measured count of GPU texture binds or draw calls.
 
@@ -155,10 +158,10 @@ Run the same stroke paths at full opacity on the CPU or half opacity with rotati
 | `--width=INT` | `2560` | Window/render width |
 | `--height=INT` | `1440` | Window/render height |
 | `--vsync=0\|1` | `0` | Enable VSync |
-| `--opacity=FLOAT` | `1` | Strokebench only: stroke opacity from 0 to 1 |
+| `--opacity=FLOAT` | `1` | Stroke and StrokeDash opacity from 0 to 1 |
 | `--output=PATH` | auto | Output JSON file path |
 
-For `stroke`, `--opacity` applies to every path. Both engines round the value to 8-bit alpha, so `0.5` becomes `128/255`. With a fixed seed, changing opacity preserves the geometry, colors and animation. Use `0` only to check that the strokes disappear. The JSON metadata records the requested opacity.
+For `stroke` and `strokedash`, `--opacity` applies to every path. Both engines round the value to 8-bit alpha, so `0.5` becomes `128/255`. With a fixed seed, changing opacity preserves the geometry, colors and animation. Use `0` only to check that the strokes disappear. The JSON metadata records the requested opacity.
 
 The frame timer includes update, drawing, and presentation. Setup and event
 processing are excluded, and warmup frames never enter the reported statistics.
@@ -193,6 +196,9 @@ python3 tools/run_all.py --runs 3 -- --frames=200 --warmup=20
 # Build before running
 python3 tools/run_all.py --build --runs 3 -- --frames=200 --warmup=20
 
+# Compare solid and dashed strokes on identical paths
+python3 tools/run_all.py --benchmarks=stroke,strokedash --backends=gl --seed=12345 --runs=3 -- --frames=200 --warmup=30
+
 # Specific benchmarks only
 python3 tools/run_all.py --benchmarks=rect,circle --runs 3
 
@@ -208,7 +214,7 @@ python3 tools/run_all.py --seed=42 --runs 3
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--runs N` | `3` | Number of runs per variant |
-| `--benchmarks=...` | all | Comma-separated: `rect,circle,stroke,image,multiimage,lineargradient,radialgradient` |
+| `--benchmarks=...` | all | Comma-separated: `rect,circle,stroke,strokedash,image,multiimage,lineargradient,radialgradient` |
 | `--engines=...` | `skia,thorvg` | Engines to test |
 | `--backends=...` | `cpu,gl` | Backends: `cpu`, `gl`, `webgpu` (ThorVG only) |
 | `--scenes=...` | `default,rotation` | Scene modes |

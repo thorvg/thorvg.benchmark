@@ -6,6 +6,7 @@
 
 #include "test_support.hpp"
 #include "cli_parser.hpp"
+#include "stroke_workload.hpp"
 // Constructors record the boundary between real factory policy and rendering.
 // No SDL, engine initialization, image assets, or graphics context is involved.
 namespace factory_test
